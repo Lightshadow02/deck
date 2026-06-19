@@ -92,6 +92,8 @@ final class ShareReviewSourceTest extends TestCase {
 			'permission_edit' => 0,
 			'permission_share' => 0,
 			'permission_manage' => 0,
+			'created_at' => 1700000000,
+			'last_modified_at' => 0,
 		], $overrides);
 	}
 
@@ -120,8 +122,18 @@ final class ShareReviewSourceTest extends TestCase {
 		$this->assertSame('bob', $share['recipient']);
 		$this->assertSame(Constants::PERMISSION_READ, $share['permissions']);
 		$this->assertFalse($share['password']);
-		$this->assertSame('1970-01-01 01:00:00', $share['time']);
+		$this->assertSame(date('Y-m-d H:i:s', 1700000000), $share['time']);
 		$this->assertSame('', $share['action']);
+	}
+
+	public function testGetSharesUsesLastModifiedAtWhenNewer(): void {
+		$this->db->method('getQueryBuilder')->willReturn(
+			$this->makeQb([$this->makeShareRow(['created_at' => 1700000000, 'last_modified_at' => 1800000000])])
+		);
+
+		$shares = $this->source->getShares();
+
+		$this->assertSame(date('Y-m-d H:i:s', 1800000000), $shares[0]['time']);
 	}
 
 	public function testGetSharesGroupShare(): void {

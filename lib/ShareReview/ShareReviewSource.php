@@ -51,7 +51,7 @@ class ShareReviewSource implements ISource {
 				'recipient' => (string)$share['participant'],
 				'permissions' => $this->computePermissions($share),
 				'password' => false,
-				'time' => '1970-01-01 01:00:00',
+				'time' => date('Y-m-d H:i:s', max((int)$share['created_at'], (int)$share['last_modified_at'])),
 				'action' => '',
 			];
 		}
@@ -77,7 +77,7 @@ class ShareReviewSource implements ISource {
 			$qb = $this->db->getQueryBuilder();
 			$qb->select(
 				'a.id', 'a.board_id', 'a.type', 'a.participant',
-				'a.permission_edit', 'a.permission_share', 'a.permission_manage'
+				'a.permission_edit', 'a.permission_share', 'a.permission_manage', 'a.created_at', 'a.last_modified_at'
 			)
 				->selectAlias('b.title', 'board_title')
 				->selectAlias('b.owner', 'board_owner')
