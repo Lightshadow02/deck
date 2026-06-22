@@ -10,10 +10,13 @@ declare(strict_types=1);
 namespace OCA\Deck\ShareReview;
 
 use OCA\Deck\Db\Acl;
+use OCA\Deck\Service\BoardService;
 use OCA\ShareReview\Sources\ISource;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Constants;
 use OCP\DB\Exception;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IDBConnection;
 use OCP\Share\IShare;
 use Psr\Log\LoggerInterface;
@@ -27,6 +30,8 @@ class ShareReviewSource implements ISource {
 	public function __construct(
 		private IDBConnection $db,
 		private LoggerInterface $logger,
+		private readonly BoardService $boardService,
+		private readonly IEventDispatcher $eventDispatcher,
 	) {
 	}
 
@@ -59,14 +64,21 @@ class ShareReviewSource implements ISource {
 	}
 
 	public function deleteShare(string $shareId): bool {
-		$this->logger->info('Deck ShareReview: deleting share {id}', ['id' => $shareId]);
+		if (!is_numeric($shareId)) {
+			return false;
+		}
+
+		$event = new ShareReviewAccessCheckEvent();
+		$this->eventDispatcher->dispatchTyped($event);
+
+		if (!$event->isHandled() || !$event->isGranted()) {
+			return false;
+		}
+
 		try {
-			$qb = $this->db->getQueryBuilder();
-			$qb->delete(self::ACL_TABLE)
-				->where($qb->expr()->eq('id', $qb->createNamedParameter((int)$shareId, IQueryBuilder::PARAM_INT)));
-			return $qb->executeStatement() > 0;
-		} catch (Exception $e) {
-			$this->logger->error('Deck ShareReview: failed to delete share {id}: {message}', ['id' => $shareId, 'message' => $e->getMessage()]);
+			$this->boardService->deleteAclForShareReview((int) $shareId);
+			return true;
+		} catch (DoesNotExistException) {
 			return false;
 		}
 	}

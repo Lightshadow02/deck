@@ -9,12 +9,16 @@ declare(strict_types=1);
 
 namespace OCA\Deck\Tests\Unit\ShareReview;
 
+use OCA\Deck\Service\BoardService;
+use OCA\Deck\ShareReview\ShareReviewAccessCheckEvent;
 use OCA\Deck\ShareReview\ShareReviewSource;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Constants;
 use OCP\DB\Exception;
 use OCP\DB\IResult;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IDBConnection;
 use OCP\Share\IShare;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -24,13 +28,22 @@ use Psr\Log\LoggerInterface;
 final class ShareReviewSourceTest extends TestCase {
 	private MockObject $db;
 	private MockObject $logger;
+	private MockObject $boardService;
+	private MockObject $eventDispatcher;
 	private ShareReviewSource $source;
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->db = $this->createMock(IDBConnection::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
-		$this->source = new ShareReviewSource($this->db, $this->logger);
+		$this->boardService = $this->createMock(BoardService::class);
+		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
+		$this->source = new ShareReviewSource(
+			$this->db,
+			$this->logger,
+			$this->boardService,
+			$this->eventDispatcher,
+		);
 	}
 
 	private function makeResult(array $rows): MockObject {
@@ -253,24 +266,54 @@ final class ShareReviewSourceTest extends TestCase {
 		$this->assertSame($expected, $shares[0]['permissions']);
 	}
 
-	public function testDeleteShareSuccess(): void {
-		$this->db->method('getQueryBuilder')->willReturn($this->makeQb([], 1));
-		$this->logger->expects($this->once())->method('info');
+	public function testDeleteShareNonNumericReturnsFalse(): void {
+		$this->eventDispatcher->expects($this->never())->method('dispatchTyped');
+
+		$this->assertFalse($this->source->deleteShare('abc'));
+	}
+
+	public function testDeleteShareEventNotHandledReturnsFalse(): void {
+		$this->eventDispatcher->expects($this->once())
+			->method('dispatchTyped')
+			->with($this->isInstanceOf(ShareReviewAccessCheckEvent::class));
+		$this->boardService->expects($this->never())->method('deleteAclForShareReview');
+
+		$this->assertFalse($this->source->deleteShare('7'));
+	}
+
+	public function testDeleteShareEventDeniedReturnsFalse(): void {
+		$this->eventDispatcher->expects($this->once())
+			->method('dispatchTyped')
+			->with($this->isInstanceOf(ShareReviewAccessCheckEvent::class))
+			->willReturnCallback(function (ShareReviewAccessCheckEvent $event): void {
+				$event->denyAccess('not in group');
+			});
+		$this->boardService->expects($this->never())->method('deleteAclForShareReview');
+
+		$this->assertFalse($this->source->deleteShare('7'));
+	}
+
+	public function testDeleteShareEventGrantedReturnsTrue(): void {
+		$this->eventDispatcher->expects($this->once())
+			->method('dispatchTyped')
+			->with($this->isInstanceOf(ShareReviewAccessCheckEvent::class))
+			->willReturnCallback(function (ShareReviewAccessCheckEvent $event): void {
+				$event->grantAccess();
+			});
+		$this->boardService->expects($this->once())->method('deleteAclForShareReview')->with(7);
 
 		$this->assertTrue($this->source->deleteShare('7'));
 	}
 
-	public function testDeleteShareNotFound(): void {
-		$this->db->method('getQueryBuilder')->willReturn($this->makeQb([], 0));
-		$this->logger->expects($this->once())->method('info');
-
-		$this->assertFalse($this->source->deleteShare('99'));
-	}
-
-	public function testDeleteShareReturnsFalseOnDbException(): void {
-		$this->db->method('getQueryBuilder')->willReturn($this->makeThrowingQb());
-		$this->logger->expects($this->once())->method('info');
-		$this->logger->expects($this->once())->method('error');
+	public function testDeleteShareDoesNotExistReturnsFalse(): void {
+		$this->eventDispatcher->expects($this->once())
+			->method('dispatchTyped')
+			->willReturnCallback(function (ShareReviewAccessCheckEvent $event): void {
+				$event->grantAccess();
+			});
+		$this->boardService->expects($this->once())
+			->method('deleteAclForShareReview')
+			->willThrowException($this->createMock(DoesNotExistException::class));
 
 		$this->assertFalse($this->source->deleteShare('7'));
 	}
