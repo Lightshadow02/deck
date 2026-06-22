@@ -28,10 +28,16 @@ class ShareReviewAccessCheckEvent extends Event {
 	public function denyAccess(string $reason): void {
 		$this->handled = true;
 		$this->granted = false;
-		$this->reason  = $reason;
+		$this->reason = $reason;
 	}
 
-	public function isHandled(): bool { return $this->handled; }
-	public function isGranted(): bool { return $this->granted; }
-	public function getReason(): ?string { return $this->reason; }
+	public function isHandled(): bool {
+		return $this->handled;
+	}
+	public function isGranted(): bool {
+		return $this->granted;
+	}
+	public function getReason(): ?string {
+		return $this->reason;
+	}
 }
