@@ -11,7 +11,7 @@ namespace OCA\Deck\Tests\Unit\ShareReview;
 
 use OCA\Deck\Db\AclMapper;
 use OCA\Deck\Service\BoardService;
-use OCA\Deck\ShareReview\ShareReviewAccessCheckEvent;
+use OCP\Share\Events\ShareReviewAccessCheckEvent;
 use OCA\Deck\ShareReview\ShareReviewSource;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Constants;

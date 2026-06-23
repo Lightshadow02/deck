@@ -14,6 +14,7 @@ use OCA\Deck\Db\AclMapper;
 use OCA\Deck\Service\BoardService;
 use OCA\ShareReview\Sources\ISource;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\Share\Events\ShareReviewAccessCheckEvent;
 use OCP\Constants;
 use OCP\DB\Exception;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -59,7 +60,7 @@ class ShareReviewSource implements ISource {
 			return false;
 		}
 
-		$event = new ShareReviewAccessCheckEvent();
+		$event = new ShareReviewAccessCheckEvent('Deck', $shareId);
 		$this->eventDispatcher->dispatchTyped($event);
 
 		if (!$event->isHandled() || !$event->isGranted()) {
