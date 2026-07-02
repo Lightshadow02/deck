@@ -9,17 +9,17 @@ declare(strict_types=1);
 
 namespace OCA\Deck\ShareReview;
 
-use OCA\ShareReview\Sources\SourceEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\Share\ShareReview\RegisterShareReviewSourceEvent;
 
-/** @template-implements IEventListener<SourceEvent> */
+/** @template-implements IEventListener<RegisterShareReviewSourceEvent> */
 class ShareReviewListener implements IEventListener {
 	public function __construct() {
 	}
 
 	public function handle(Event $event): void {
-		if (!$event instanceof SourceEvent) {
+		if (!$event instanceof RegisterShareReviewSourceEvent) {
 			return;
 		}
 		$event->registerSource(ShareReviewSource::class);

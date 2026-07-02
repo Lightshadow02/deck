@@ -12,17 +12,17 @@ namespace OCA\Deck\ShareReview;
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\AclMapper;
 use OCA\Deck\Service\BoardService;
-use OCA\ShareReview\Sources\ISource;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\Share\Events\ShareReviewAccessCheckEvent;
 use OCP\Constants;
 use OCP\DB\Exception;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
 use OCP\Share\IShare;
+use OCP\Share\ShareReview\Events\ShareReviewAccessCheckEvent;
+use OCP\Share\ShareReview\IShareReviewSource;
 use Psr\Log\LoggerInterface;
 
-class ShareReviewSource implements ISource {
+class ShareReviewSource implements IShareReviewSource {
 
 	private const PERMISSION_MANAGE = 32;
 

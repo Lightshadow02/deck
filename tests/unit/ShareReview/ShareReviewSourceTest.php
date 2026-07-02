@@ -11,7 +11,6 @@ namespace OCA\Deck\Tests\Unit\ShareReview;
 
 use OCA\Deck\Db\AclMapper;
 use OCA\Deck\Service\BoardService;
-use OCP\Share\Events\ShareReviewAccessCheckEvent;
 use OCA\Deck\ShareReview\ShareReviewSource;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Constants;
@@ -19,6 +18,7 @@ use OCP\DB\Exception;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
 use OCP\Share\IShare;
+use OCP\Share\ShareReview\Events\ShareReviewAccessCheckEvent;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
