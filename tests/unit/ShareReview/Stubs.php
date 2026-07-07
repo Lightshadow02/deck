@@ -33,6 +33,24 @@ namespace OCP\Share\ShareReview {
 			return $this->sources;
 		}
 	}
+
+	final class ShareReviewEntry {
+		public function __construct(
+			public readonly string $id,
+			public readonly string $object,
+			public readonly string $initiator,
+			public readonly int $type,
+			public readonly string $recipient,
+			public readonly int $permissions = 1,
+			public readonly string $time = '1970-01-01 01:00:00',
+			public readonly string $action = '',
+			public readonly ?int $timestamp = null,
+			public readonly bool $password = false,
+			public readonly ?string $expiration = null,
+			public readonly ?string $parent = null,
+		) {
+		}
+	}
 }
 
 namespace OCP\Share\ShareReview\Events {

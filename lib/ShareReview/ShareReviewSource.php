@@ -20,6 +20,7 @@ use OCP\IL10N;
 use OCP\Share\IShare;
 use OCP\Share\ShareReview\Events\ShareReviewAccessCheckEvent;
 use OCP\Share\ShareReview\IShareReviewSource;
+use OCP\Share\ShareReview\ShareReviewEntry;
 use Psr\Log\LoggerInterface;
 
 class ShareReviewSource implements IShareReviewSource {
@@ -40,7 +41,7 @@ class ShareReviewSource implements IShareReviewSource {
 	}
 
 	/**
-	 * @return list<array{id: int, object: string, initiator: string, type: int, recipient: string, permissions: int, password: bool, time: string, action: string}>
+	 * @return list<ShareReviewEntry>
 	 */
 	public function getShares(): array {
 		try {
@@ -50,7 +51,7 @@ class ShareReviewSource implements IShareReviewSource {
 			return [];
 		}
 		return array_map(
-			fn (array $share) => $this->buildShare($share)->toArray(),
+			fn (array $share) => $this->buildEntry($share),
 			$rawShares,
 		);
 	}
@@ -76,9 +77,9 @@ class ShareReviewSource implements IShareReviewSource {
 	}
 
 	/** @param array<string, mixed> $share */
-	private function buildShare(array $share): ShareReviewShare {
-		return new ShareReviewShare(
-			id: (int)$share['id'],
+	private function buildEntry(array $share): ShareReviewEntry {
+		return new ShareReviewEntry(
+			id: (string)$share['id'],
 			object: $this->resolveObjectName($share),
 			initiator: (string)$share['board_owner'],
 			type: $this->mapParticipantType((int)$share['type']),

@@ -19,6 +19,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
 use OCP\Share\IShare;
 use OCP\Share\ShareReview\Events\ShareReviewAccessCheckEvent;
+use OCP\Share\ShareReview\ShareReviewEntry;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -86,16 +87,16 @@ final class ShareReviewSourceTest extends TestCase {
 
 		$this->assertCount(1, $shares);
 		$share = $shares[0];
-		$this->assertSame(1, $share['id']);
-		$this->assertArrayNotHasKey('app', $share);
-		$this->assertSame('My Board (Board)', $share['object']);
-		$this->assertSame('alice', $share['initiator']);
-		$this->assertSame(IShare::TYPE_USER, $share['type']);
-		$this->assertSame('bob', $share['recipient']);
-		$this->assertSame(Constants::PERMISSION_READ, $share['permissions']);
-		$this->assertFalse($share['password']);
-		$this->assertSame(date('Y-m-d H:i:s', 1700000000), $share['time']);
-		$this->assertSame('', $share['action']);
+		$this->assertInstanceOf(ShareReviewEntry::class, $share);
+		$this->assertSame('1', $share->id);
+		$this->assertSame('My Board (Board)', $share->object);
+		$this->assertSame('alice', $share->initiator);
+		$this->assertSame(IShare::TYPE_USER, $share->type);
+		$this->assertSame('bob', $share->recipient);
+		$this->assertSame(Constants::PERMISSION_READ, $share->permissions);
+		$this->assertFalse($share->password);
+		$this->assertSame(date('Y-m-d H:i:s', 1700000000), $share->time);
+		$this->assertSame('', $share->action);
 	}
 
 	public function testGetSharesUsesLastModifiedAtWhenNewer(): void {
@@ -105,7 +106,7 @@ final class ShareReviewSourceTest extends TestCase {
 
 		$shares = $this->source->getShares();
 
-		$this->assertSame(date('Y-m-d H:i:s', 1800000000), $shares[0]['time']);
+		$this->assertSame(date('Y-m-d H:i:s', 1800000000), $shares[0]->time);
 	}
 
 	public function testGetSharesGroupShare(): void {
@@ -116,8 +117,8 @@ final class ShareReviewSourceTest extends TestCase {
 		$shares = $this->source->getShares();
 
 		$this->assertCount(1, $shares);
-		$this->assertSame(IShare::TYPE_GROUP, $shares[0]['type']);
-		$this->assertSame('developers', $shares[0]['recipient']);
+		$this->assertSame(IShare::TYPE_GROUP, $shares[0]->type);
+		$this->assertSame('developers', $shares[0]->recipient);
 	}
 
 	public function testGetSharesCircleShare(): void {
@@ -125,7 +126,7 @@ final class ShareReviewSourceTest extends TestCase {
 			[$this->makeShareRow(['type' => 7, 'participant' => 'circle-uid'])]
 		);
 
-		$this->assertSame(IShare::TYPE_CIRCLE, $this->source->getShares()[0]['type']);
+		$this->assertSame(IShare::TYPE_CIRCLE, $this->source->getShares()[0]->type);
 	}
 
 	public function testGetSharesRemoteShare(): void {
@@ -133,7 +134,7 @@ final class ShareReviewSourceTest extends TestCase {
 			[$this->makeShareRow(['type' => 6, 'participant' => 'user@remote.example'])]
 		);
 
-		$this->assertSame(IShare::TYPE_REMOTE, $this->source->getShares()[0]['type']);
+		$this->assertSame(IShare::TYPE_REMOTE, $this->source->getShares()[0]->type);
 	}
 
 	public function testGetSharesUnknownTypeLogsWarningAndFallsBackToUser(): void {
@@ -142,7 +143,7 @@ final class ShareReviewSourceTest extends TestCase {
 		);
 		$this->logger->expects($this->once())->method('warning');
 
-		$this->assertSame(IShare::TYPE_USER, $this->source->getShares()[0]['type']);
+		$this->assertSame(IShare::TYPE_USER, $this->source->getShares()[0]->type);
 	}
 
 	public function testGetSharesMissingBoardFallback(): void {
@@ -153,7 +154,7 @@ final class ShareReviewSourceTest extends TestCase {
 		$shares = $this->source->getShares();
 
 		$this->assertCount(1, $shares);
-		$this->assertSame('Board 42 (Board)', $shares[0]['object']);
+		$this->assertSame('Board 42 (Board)', $shares[0]->object);
 	}
 
 	public function testGetSharesReturnsEmptyOnDbException(): void {
@@ -168,7 +169,7 @@ final class ShareReviewSourceTest extends TestCase {
 			[$this->makeShareRow(['permission_edit' => 0, 'permission_share' => 0, 'permission_manage' => 0])]
 		);
 
-		$this->assertSame(Constants::PERMISSION_READ, $this->source->getShares()[0]['permissions']);
+		$this->assertSame(Constants::PERMISSION_READ, $this->source->getShares()[0]->permissions);
 	}
 
 	public function testComputePermissionsEditFlag(): void {
@@ -177,7 +178,7 @@ final class ShareReviewSourceTest extends TestCase {
 		);
 
 		$expected = Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE | Constants::PERMISSION_CREATE | Constants::PERMISSION_DELETE;
-		$this->assertSame($expected, $this->source->getShares()[0]['permissions']);
+		$this->assertSame($expected, $this->source->getShares()[0]->permissions);
 	}
 
 	public function testComputePermissionsShareFlag(): void {
@@ -186,7 +187,7 @@ final class ShareReviewSourceTest extends TestCase {
 		);
 
 		$expected = Constants::PERMISSION_READ | Constants::PERMISSION_SHARE;
-		$this->assertSame($expected, $this->source->getShares()[0]['permissions']);
+		$this->assertSame($expected, $this->source->getShares()[0]->permissions);
 	}
 
 	public function testComputePermissionsManageFlag(): void {
@@ -194,7 +195,7 @@ final class ShareReviewSourceTest extends TestCase {
 			[$this->makeShareRow(['permission_manage' => 1])]
 		);
 
-		$this->assertSame(Constants::PERMISSION_READ | 32, $this->source->getShares()[0]['permissions']);
+		$this->assertSame(Constants::PERMISSION_READ | 32, $this->source->getShares()[0]->permissions);
 	}
 
 	public function testComputePermissionsAllTrue(): void {
@@ -208,7 +209,7 @@ final class ShareReviewSourceTest extends TestCase {
 			| Constants::PERMISSION_DELETE
 			| Constants::PERMISSION_SHARE
 			| 32;
-		$this->assertSame($expected, $this->source->getShares()[0]['permissions']);
+		$this->assertSame($expected, $this->source->getShares()[0]->permissions);
 	}
 
 	public function testDeleteShareNonNumericReturnsFalse(): void {
