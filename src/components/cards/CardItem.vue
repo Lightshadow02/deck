@@ -84,6 +84,7 @@ import { mapState, mapGetters } from 'vuex'
 import CardBadges from './CardBadges.vue'
 import Color from '../../mixins/color.js'
 import labelStyle from '../../mixins/labelStyle.js'
+import { sortLabels } from '../../helpers/labelSort.js'
 import AttachmentDragAndDrop from '../AttachmentDragAndDrop.vue'
 import CardMenu from './CardMenu.vue'
 import CardCover from './CardCover.vue'
@@ -162,7 +163,7 @@ export default {
 			return this.card && this.$route && this.$route.params.cardId === this.card.id
 		},
 		labelsSorted() {
-			return [...this.card.labels].sort((a, b) => (a.title < b.title) ? -1 : 1)
+			return sortLabels(this.card.labels)
 		},
 		hasLabels() {
 			return this.card.labels.length > 0
